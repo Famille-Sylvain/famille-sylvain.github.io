@@ -43,17 +43,17 @@
 
   /* ---------- jeu */
   #jeu .haut{display:flex;align-items:center;justify-content:center;gap:16px}
-  .chrono{position:relative;width:70px;height:70px;flex:none}
+  .chrono{position:relative;width:58px;height:58px;flex:none}
   .chrono svg{width:100%;height:100%;transform:rotate(-90deg)}
   .chrono .fond{stroke:#2a231c}
   .chrono .arc{stroke:var(--or);stroke-linecap:round;transition:stroke .3s}
   .chrono .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+    font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
   .chrono.urgent .arc{stroke:var(--blanc)}
   .chrono.urgent .num{animation:pouls .5s ease-in-out infinite alternate}
   .score{font-size:15px;color:#cfc6b6;line-height:1.35}
-  .score b{display:block;font-size:30px;color:var(--blanc)}
-  .saisie{margin-top:18px;position:relative}
+  .score b{display:block;font-size:26px;color:var(--blanc)}
+  .saisie{margin-top:12px;position:relative}
   .saisie input{width:100%;font-family:inherit;font-weight:600;font-size:20px;line-height:1;letter-spacing:.14em;text-transform:uppercase;
     color:var(--blanc);background:var(--noir2);border:1.5px solid #3a2f24;border-radius:14px;
     padding:14px 18px;outline:none}
@@ -75,17 +75,13 @@
     14%{opacity:1;transform:scale(1.03)}26%{transform:scale(1);box-shadow:0 0 0 14px rgba(212,178,117,0)}
     78%{opacity:1}100%{opacity:0;box-shadow:0 0 0 0 rgba(212,178,117,0)}}
   @keyframes trace{to{stroke-dashoffset:0}}
-  .mot{position:relative}
-  .mot .ck{position:absolute;left:100%;top:calc(50% - 9px);width:19px;height:19px;margin-left:8px;color:var(--or);opacity:0}
-  .mot.trouve .ck{animation:ckpop .45s .25s cubic-bezier(.2,1.6,.4,1) both}
-  @keyframes ckpop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
   .score b.bump{animation:bump .4s cubic-bezier(.2,1.6,.4,1)}
   @keyframes bump{40%{transform:scale(1.25);color:var(--or-clair)}}
   .score b{transform-origin:left center}
   .debug{text-align:center;margin-top:8px;font:11px/1.3 ui-monospace,Menlo,monospace;color:#9a8f7e;word-break:break-all}
   @keyframes clign{50%{opacity:0}}
   .saisie.non input{animation:secoue .35s}
-  .mots{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:7px;overflow:auto}
+  .mots{margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:auto}
   .mot{display:flex;gap:5px;align-items:flex-end;min-height:20px}
   .mot .l{width:21px;height:20px;border-bottom:2px solid #4a3d2f;display:flex;align-items:flex-end;
     justify-content:center;font-weight:700;font-size:16px;line-height:1;color:var(--or);padding-bottom:1px}
@@ -99,8 +95,8 @@
   .sous{margin-top:14px;font-size:19px;color:#ddd4c4}
   .liste{margin-top:24px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:340px}
   .manque{margin-top:26px;display:flex;flex-direction:column;align-items:center}
-  .manque .liste{margin-top:12px}
-  .manque .liste span{border-color:#6b5a45;color:var(--blanc)}
+  .manquants{margin-top:12px;max-width:340px;font-size:16px;line-height:1.7;letter-spacing:.12em;font-weight:600;
+    color:var(--blanc);text-align:center;text-wrap:balance}
   #perdu .btn{margin-top:30px}
   .liste span{border:1px solid var(--or);color:var(--or);border-radius:999px;padding:6px 12px;
     font-size:13px;letter-spacing:.12em;font-weight:600}
@@ -135,7 +131,7 @@
     <p class="regle">Trouvez-les tous en <b class="duree">2 minutes</b>.<br>
       Tapez chaque mot dès que vous le voyez : il se valide tout seul.</p>
     <button class="btn" id="jouer">Jouer</button>
-    <div class="version">v11</div>
+    <div class="version">v12</div>
   </section>
 
   <!-- JEU -->
@@ -181,7 +177,7 @@
     <p class="sous" id="scorePerdu"></p>
     <div class="manque" id="blocManque">
       <div class="kicker">Il vous manquait</div>
-      <div class="liste" id="listeManque"></div>
+      <p class="manquants" id="listeManque"></p>
     </div>
     <button class="btn" id="rejouer">Rejouer</button>
   </section>
@@ -231,7 +227,6 @@ function construireMots() {
     for (let k = 0; k < norm(m.affiche).length; k++) {
       const c = document.createElement('div'); c.className = 'l'; row.appendChild(c);
     }
-    row.insertAdjacentHTML('beforeend', '<svg class="ck" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#0c0a08" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>');
     $('mots').appendChild(row);
   });
 }
@@ -269,6 +264,7 @@ function reste() {
 function afficher() {
   let r = reste().replace(/^\s+/, '').replace(/[<>&]/g, '');
   if (r.length > 20) r = '…' + r.slice(-19);          // on montre toujours la fin de ce qui est tapé
+  if (r) $('saisie').classList.remove('ok');           // on retape : le bandeau « validé » s'efface tout de suite
   $('vue').innerHTML = (r ? r : '<span class="ph">Tapez un mot…</span>') + '<span class="car"></span>';
   if (DEBUG) { $('debug').hidden = false; $('debug').textContent = 'champ=' + JSON.stringify($('champ').value) + ' | lu=' + JSON.stringify(norm(r)); }
 }
@@ -317,7 +313,7 @@ function perdu() {
   $('champ').blur();
   $('scorePerdu').textContent = 'Vous avez trouvé ' + trouves.size + ' mot' + (trouves.size > 1 ? 's' : '') + ' sur ' + MOTS.length + '.';
   const manquants = MOTS.filter((m, k) => !trouves.has(k));
-  $('listeManque').innerHTML = manquants.map(m => '<span>' + m.affiche + '</span>').join('');
+  $('listeManque').textContent = manquants.map(m => m.affiche).join('\u00a0– ');
   $('blocManque').hidden = !manquants.length;
   montre('perdu'); son([392, 330, 262], .16, 'sine', .16); vibre(200);
 }
@@ -356,6 +352,7 @@ function refus() {
 }
 ['input', 'keyup', 'change', 'compositionupdate'].forEach(ev => $('champ').addEventListener(ev, verifier));
 $('champ').addEventListener('compositionend', verifier);
+$('champ').addEventListener('focus', () => { setTimeout(() => window.scrollTo(0, 0), 350); });
 $('saisie').addEventListener('click', () => $('champ').focus());
 $('saisie').addEventListener('submit', e => { e.preventDefault(); if (verifier() === false && $('champ').value.trim()) refus(); });
 // filet de sécurité : certains claviers ne déclenchent aucun événement pendant la saisie
